@@ -1,0 +1,69 @@
+-- Désactiver les contraintes pour la recréation
+PRAGMA foreign_keys = OFF;
+
+-- 1. Table Departement
+CREATE TABLE department (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL
+);
+
+-- 2. Table Type de Congé
+CREATE TABLE type_conge (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    label TEXT NOT NULL,
+    jour_max INTEGER NOT NULL
+);
+
+-- 3. Table Employer
+CREATE TABLE employer (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL,
+    prenom TEXT,
+    email TEXT UNIQUE NOT NULL,
+    mdp TEXT NOT NULL,
+    id_departement INTEGER,
+    role INTEGER CHECK(role IN (1, 2, 3)) DEFAULT 1, -- 1:employe, 2:rh, 3:admin
+    actif INTEGER CHECK(actif IN (0, 1)) DEFAULT 0, -- 0: Actif, 1: Désactivé
+    date_embauche DATE DEFAULT (date('now')),
+    FOREIGN KEY (id_departement) REFERENCES department(id) ON DELETE SET NULL
+);
+
+-- 4. Table Historique de Transfert (Pour garder la trace des changements de département)
+CREATE TABLE historique_transfert (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_employer INTEGER NOT NULL,
+    id_dep_ancien INTEGER,
+    id_dep_nouveau INTEGER,
+    date_transfert DATETIME DEFAULT CURRENT_TIMESTAMP,
+    motif TEXT,
+    FOREIGN KEY (id_employer) REFERENCES employer(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_dep_ancien) REFERENCES department(id) ON DELETE SET NULL,
+    FOREIGN KEY (id_dep_nouveau) REFERENCES department(id) ON DELETE SET NULL
+);
+
+-- 5. Table Solde
+CREATE TABLE solde_conge (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_employer INTEGER NOT NULL,
+    id_type_conge INTEGER NOT NULL,
+    annee INTEGER NOT NULL,
+    jours_restants REAL NOT NULL,
+    FOREIGN KEY (id_employer) REFERENCES employer(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_type_conge) REFERENCES type_conge(id) ON DELETE CASCADE
+);
+
+-- 6. Table Demande de Congé
+CREATE TABLE demande_conge (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_employer INTEGER NOT NULL,
+    id_type_conge INTEGER NOT NULL,
+    date_demande DATETIME DEFAULT CURRENT_TIMESTAMP,
+    debut DATE NOT NULL,
+    fin DATE NOT NULL,
+    nb_de_jour REAL NOT NULL,
+    status TEXT CHECK(status IN ('en cours', 'valider', 'refuser', 'annuler')) DEFAULT 'en cours',
+    FOREIGN KEY (id_employer) REFERENCES employer(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_type_conge) REFERENCES type_conge(id) ON DELETE CASCADE
+);
+
+PRAGMA foreign_keys = ON;
